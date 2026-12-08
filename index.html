@@ -1,0 +1,1772 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pipeline Preventa — Kanban v1.1</title>
+  <link id="dynamic-favicon" rel="icon" type="image/png" href="">
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --header-bg: #0f172a;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --warn-border: #fde68a;
+      --success: #059669;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.07);
+      --shadow-md: 0 6px 16px -2px rgba(15, 23, 42, 0.14);
+      --radius: 9px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: auto;
+      overflow-y: auto;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    /* Barra superior */
+    .topbar {
+      background: var(--header-bg);
+      color: #ffffff;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .brand-logo {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+
+    .version-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .kpi-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .kpi-pill {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 0.76rem;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .kpi-pill.danger { border-color: rgba(248, 113, 113, 0.45); background: rgba(220, 38, 38, 0.22); color: #fecaca; }
+    .kpi-pill.warn { border-color: rgba(251, 191, 36, 0.4); background: rgba(217, 119, 6, 0.2); color: #fde68a; }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Barra de herramientas y filtros */
+    .toolbar {
+      background: var(--surface);
+      padding: 7px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      position: relative;
+      width: 210px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 5px 10px 5px 28px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.8rem;
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    .search-box input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #ffffff;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+    }
+
+    .filter-chip {
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .filter-chip:hover { background: var(--surface-alt); color: var(--text); }
+    .filter-chip.active { background: var(--primary-soft); border-color: #93c5fd; color: var(--primary); }
+    .filter-chip.active-danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
+    .filter-chip.active-warn { background: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
+
+    .divider-v {
+      width: 1px;
+      height: 18px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    /* Botones */
+    .btn {
+      padding: 6px 11px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.12s;
+      white-space: nowrap;
+    }
+
+    .btn-primary { background: var(--primary); color: #ffffff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-dark-ghost {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+    .btn-dark-ghost:hover { background: rgba(255, 255, 255, 0.18); }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-outline:hover { background: var(--surface-alt); }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+    .btn-danger:hover { background: #fee2e2; }
+
+    /* Tablero Kanban con scroll natural */
+    .board-wrapper {
+      flex: 1;
+      padding: 12px;
+      overflow-x: auto;
+      overflow-y: visible;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(185px, 1fr));
+      gap: 9px;
+      width: 100%;
+      align-items: start;
+    }
+
+    .column {
+      min-width: 185px;
+      background: #e2e8f0;
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      min-height: calc(100vh - 125px);
+      border: 1px solid #cbd5e1;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .column.drag-over {
+      background: #dbeafe;
+      border: 2px dashed var(--primary);
+    }
+
+    .col-header {
+      padding: 8px 9px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      border-radius: var(--radius) var(--radius) 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .col-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .col-step {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      background: var(--header-bg);
+      color: #ffffff;
+      font-size: 0.68rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .col-header.done-col .col-step { background: var(--success); }
+
+    .col-title {
+      font-size: 0.76rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .col-count {
+      background: var(--bg);
+      color: var(--text-muted);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .col-body {
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Tarjeta Limpia y Directa */
+    .project-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 8px 9px;
+      box-shadow: var(--shadow-sm);
+      cursor: grab;
+      transition: transform 0.1s, box-shadow 0.1s;
+      user-select: none;
+    }
+
+    .project-card:hover {
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+
+    .project-card.dragging {
+      opacity: 0.45;
+      cursor: grabbing;
+    }
+
+    /* Bordes por prioridad */
+    .project-card.prio-alta  { border-left-color: #dc2626; }
+    .project-card.prio-media { border-left-color: #f59e0b; }
+    .project-card.prio-baja  { border-left-color: #64748b; }
+
+    .project-card.is-blocked {
+      background: #fffafa;
+      border-color: var(--danger-border);
+    }
+
+    .card-top-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 3px;
+    }
+
+    .card-client {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .prio-pill {
+      font-size: 0.62rem;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .prio-pill-alta  { background: #fee2e2; color: #b91c1c; }
+    .prio-pill-media { background: #fef3c7; color: #b45309; }
+    .prio-pill-baja  { background: #f1f5f9; color: #475569; }
+
+    .card-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      line-height: 1.25;
+      margin: 0 0 6px;
+      color: var(--text);
+    }
+
+    /* Sub-estados por tecnología */
+    .subsys-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-bottom: 6px;
+    }
+
+    .subsys-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.65rem;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: var(--surface-alt);
+      border: 1px solid #f1f5f9;
+    }
+
+    .subsys-name { font-weight: 700; }
+    .t-Audio     { color: #7e22ce; }
+    .t-BMS       { color: #15803d; }
+    .t-CCTV      { color: #1d4ed8; }
+    .t-Acceso    { color: #b45309; }
+    .t-Incendios { color: #b91c1c; }
+    .t-Redes     { color: #0f766e; }
+
+    .subsys-status {
+      font-weight: 700;
+      font-size: 0.6rem;
+      padding: 0 4px;
+      border-radius: 3px;
+    }
+    .st-BOM      { background: #e2e8f0; color: #334155; }
+    .st-Cotizando{ background: #fef3c7; color: #b45309; }
+    .st-REQ      { background: #dbeafe; color: #1d4ed8; }
+    .st-Listo    { background: #dcfce7; color: #15803d; }
+
+    .blocker-mini {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      color: #991b1b;
+      border-radius: 4px;
+      padding: 3px 5px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      margin-bottom: 5px;
+      line-height: 1.25;
+    }
+
+    .last-log-mini {
+      font-size: 0.66rem;
+      color: #334155;
+      background: #f8fafc;
+      border-left: 2px solid #94a3b8;
+      padding: 3px 5px;
+      margin-bottom: 6px;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .last-log-date {
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      padding-top: 5px;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    .due-badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .due-badge.soon { color: #b45309; }
+    .due-badge.over { color: var(--danger); }
+
+    .install-mini {
+      font-size: 0.62rem;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .quick-arrows {
+      display: flex;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .arrow-btn {
+      width: 20px;
+      height: 19px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: 4px;
+      font-size: 0.7rem;
+      cursor: pointer;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .arrow-btn:hover:not(:disabled) {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+    .arrow-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    /* Modal Simplificado y Scrolleable */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-dialog {
+      background: var(--surface);
+      width: 100%;
+      max-width: 760px;
+      max-height: 92vh;
+      border-radius: 14px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-alt);
+      flex-shrink: 0;
+    }
+
+    .modal-header h2 { margin: 0; font-size: 1rem; }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .modal-body.single-col { grid-template-columns: 1fr; }
+
+    .modal-footer {
+      padding: 11px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .form-group { margin-bottom: 11px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    input[type="text"], input[type="date"], input[type="url"], select {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 0.83rem;
+      color: var(--text);
+      background: #ffffff;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    /* Selector visual de Prioridad */
+    .prio-selector {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .prio-option {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface-alt);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .prio-option input { display: none; }
+    .prio-option:has(input[value="alta"]:checked)  { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; }
+    .prio-option:has(input[value="media"]:checked) { background: #fef3c7; border-color: #fcd34d; color: #b45309; }
+    .prio-option:has(input[value="baja"]:checked)  { background: #e2e8f0; border-color: #94a3b8; color: #334155; }
+
+    /* Matriz de Subsistemas en Modal */
+    .subsys-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--surface-alt);
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .subsys-edit-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #ffffff;
+      padding: 4px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+    }
+
+    .subsys-edit-item label {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    .subsys-edit-item select {
+      width: auto;
+      padding: 2px 5px;
+      font-size: 0.73rem;
+      font-weight: 600;
+    }
+
+    /* Bloqueo en Modal */
+    .alert-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px;
+      margin-bottom: 11px;
+    }
+
+    .alert-box.danger-active {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.8rem;
+      margin: 0;
+    }
+
+    .switch-row input { width: 15px; height: 15px; cursor: pointer; }
+
+    /* Bitácora Cronológica en Modal */
+    .log-feed {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      max-height: 230px;
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .log-entry {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 0.79rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .log-entry-date {
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 0.72rem;
+      white-space: nowrap;
+    }
+
+    .log-entry-text {
+      flex: 1;
+      line-height: 1.32;
+    }
+
+    .add-inline-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .del-mini {
+      background: none;
+      border: none;
+      color: var(--danger);
+      cursor: pointer;
+      font-size: 0.75rem;
+      padding: 0 3px;
+    }
+
+    .backup-section-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin: 6px 0 0;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      right: 18px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.2s;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 780px) {
+      .modal-body { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Barra Superior -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">PP</div>
+        <h1>Pipeline Preventa</h1>
+        <span class="version-badge">v1.1</span>
+      </div>
+
+      <div class="kpi-strip" id="kpi-strip"></div>
+
+      <div class="top-actions">
+        <button class="btn btn-dark-ghost" id="cloud-status-btn" onclick="openCloudModal()">☁️ Local</button>
+        <button class="btn btn-dark-ghost" onclick="exportCSV()">📊 Excel</button>
+        <button class="btn btn-dark-ghost" onclick="openBackupModal()">💾 Respaldo</button>
+        <button class="btn btn-primary" onclick="openProjectModal()">+ Nuevo Proyecto</button>
+      </div>
+    </header>
+
+    <!-- Barra de Filtros -->
+    <div class="toolbar">
+      <div class="toolbar-group">
+        <div class="search-box">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="text" id="search-input" placeholder="Buscar proyecto, cliente o nota..." oninput="state.search = this.value; renderBoard();">
+        </div>
+
+        <button class="filter-chip active" id="flt-all" onclick="setFilter('all')">Todos</button>
+        <button class="filter-chip" id="flt-alta" onclick="setFilter('alta')">🔥 Alta Prioridad</button>
+        <button class="filter-chip" id="flt-due" onclick="setFilter('due')">⏰ Vencen ≤3d</button>
+        <button class="filter-chip" id="flt-blocked" onclick="setFilter('blocked')">⛔ Detenidos</button>
+
+        <div class="divider-v"></div>
+
+        <button class="filter-chip" id="tech-flt-Audio" onclick="toggleTechFilter('Audio')">Audio</button>
+        <button class="filter-chip" id="tech-flt-BMS" onclick="toggleTechFilter('BMS')">BMS</button>
+        <button class="filter-chip" id="tech-flt-CCTV" onclick="toggleTechFilter('CCTV')">CCTV</button>
+        <button class="filter-chip" id="tech-flt-Acceso" onclick="toggleTechFilter('Acceso')">Acceso</button>
+        <button class="filter-chip" id="tech-flt-Incendios" onclick="toggleTechFilter('Incendios')">Incendios</button>
+        <button class="filter-chip" id="tech-flt-Redes" onclick="toggleTechFilter('Redes')">Redes</button>
+      </div>
+    </div>
+
+    <!-- Tablero Kanban -->
+    <div class="board-wrapper">
+      <div class="board" id="kanban-board"></div>
+    </div>
+  </div>
+
+  <!-- Modal Dinámico -->
+  <div class="modal-backdrop" id="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal-dialog" id="modal-dialog"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const APP_VERSION = 'v1.1';
+    const DEFAULT_DB_URL = '';
+
+    const STORAGE_KEY = 'pipeline_preventa_projects_v4';
+    const STORAGE_DB_KEY = 'pipeline_preventa_db_url_v4';
+
+    const TECHNOLOGIES = ['Audio', 'BMS', 'CCTV', 'Acceso', 'Incendios', 'Redes'];
+    const SUBSYS_STATES = ['BOM', 'Cotizando', 'REQ', 'Listo'];
+
+    const PRIORITY_META = {
+      alta:  { label: '🔥 Alta',  cls: 'prio-pill-alta',  rank: 3 },
+      media: { label: '🟡 Media', cls: 'prio-pill-media', rank: 2 },
+      baja:  { label: '⚪ Baja',  cls: 'prio-pill-baja',  rank: 1 }
+    };
+
+    const INSTALL_LABELS = {
+      nosotros: '🛠️ Instalamos',
+      tercero:  '🤝 Tercero instala',
+      no:       '📦 Solo equipo',
+      definir:  '❓ Definir inst.'
+    };
+
+    const STAGES = [
+      { id: 'carpeta',      step: 1, title: 'Carpeta/Docs',   hint: 'Recepción, carpeta y revisión técnica' },
+      { id: 'bom',          step: 2, title: 'Diseño y BOM',   hint: 'Levantamiento y lista de materiales' },
+      { id: 'req_crear',    step: 3, title: 'Generar REQ',    hint: 'Creación de requisición interna' },
+      { id: 'cotizando',    step: 4, title: 'Cotizando',      hint: 'Esperando precios de marcas/proveedores' },
+      { id: 'req_act',      step: 5, title: 'Actualiz. REQ',  hint: 'Cargar precios y tiempos en REQ' },
+      { id: 'docs_oferta',  step: 6, title: 'Armar Oferta',   hint: 'Propuesta económica, técnica y anexos' },
+      { id: 'rev_jefe',     step: 7, title: 'Revisión Jefe',  hint: 'Validación y visto bueno con jefatura' },
+      { id: 'enviada',      step: 8, title: 'Enviada',        hint: 'Entregada al cliente / seguimiento' }
+    ];
+
+    let state = {
+      projects: [],
+      filter: 'all',
+      techFilter: '',
+      search: '',
+      draggedId: null,
+      tempLogs: []
+    };
+
+    // --- Favicon dinámico ---
+    (function setFavicon() {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+        <rect width="64" height="64" rx="14" fill="#1d4ed8"/>
+        <rect x="12" y="14" width="10" height="36" rx="3" fill="#ffffff"/>
+        <rect x="27" y="14" width="10" height="26" rx="3" fill="#93c5fd"/>
+        <rect x="42" y="14" width="10" height="18" rx="3" fill="#fde68a"/>
+      </svg>`;
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 64;
+      const img = new Image();
+      img.onload = () => {
+        c.getContext('2d').drawImage(img, 0, 0);
+        document.getElementById('dynamic-favicon').href = c.toDataURL('image/png');
+      };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    })();
+
+    // --- Persistencia Local y Firebase ---
+    function getDbUrl() {
+      const raw = localStorage.getItem(STORAGE_DB_KEY) || DEFAULT_DB_URL;
+      return (raw || '').trim().replace(/\/+\.json$/i, '').replace(/\/+$/, '');
+    }
+
+    function setDbUrl(url) {
+      const clean = (url || '').trim().replace(/\/+\.json$/i, '').replace(/\/+$/, '');
+      if (clean) localStorage.setItem(STORAGE_DB_KEY, clean);
+      else localStorage.removeItem(STORAGE_DB_KEY);
+      updateCloudBadge();
+    }
+
+    function updateCloudBadge() {
+      const btn = document.getElementById('cloud-status-btn');
+      if (!btn) return;
+      if (getDbUrl()) {
+        btn.textContent = '🟢 Nube';
+        btn.style.borderColor = 'rgba(52, 211, 153, 0.5)';
+      } else {
+        btn.textContent = '☁️ Local';
+        btn.style.borderColor = 'rgba(255, 255, 255, 0.15)';
+      }
+    }
+
+    function saveLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.projects));
+    }
+
+    async function syncPush() {
+      saveLocal();
+      const db = getDbUrl();
+      if (!db) return;
+      try {
+        await fetch(`${db}/preventa_projects_v4.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state.projects)
+        });
+      } catch (e) {
+        console.error('Error sincronizando con Firebase:', e);
+        showToast('⚠️ Guardado local (sin conexión a Firebase)');
+      }
+    }
+
+    async function syncPull(silent = false) {
+      const db = getDbUrl();
+      if (!db) return;
+      try {
+        const res = await fetch(`${db}/preventa_projects_v4.json`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          state.projects = data;
+          saveLocal();
+          renderAll();
+          if (!silent) showToast('🔄 Sincronizado con la nube');
+        }
+      } catch {
+        if (!silent) showToast('❌ No se pudo leer de Firebase');
+      }
+    }
+
+    // --- Generador de Casos de Prueba (primera ejecución o demostración) ---
+    function offsetDateISO(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function offsetDateShort(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      return `${dayNames[d.getDay()]} ${dd}/${mm}`;
+    }
+
+    function generateDemoProjects() {
+      const nowIso = new Date().toISOString();
+      const seed = Date.now().toString(36);
+      return [
+        {
+          id: `demo_${seed}_1`,
+          title: 'Control de Acceso y CCTV IP',
+          client: 'Torre Corporativa Horizonte (Demo)',
+          stage: 'cotizando',
+          installType: 'nosotros',
+          subsystems: { Acceso: 'Cotizando', CCTV: 'Listo' },
+          dueDate: offsetDateISO(2),
+          priority: 'alta',
+          blocked: true,
+          blockerReason: 'Esperando cotización de lectoras biométricas (Proveedor A)',
+          logs: [
+            { date: offsetDateShort(0), text: 'Caso de prueba: seguimiento enviado al fabricante para confirmar tiempo de entrega.' },
+            { date: offsetDateShort(-2), text: 'Validado listado de cámaras IP y grabador NVR.' }
+          ],
+          updatedAt: nowIso
+        },
+        {
+          id: `demo_${seed}_2`,
+          title: 'Detección de Incendios y BMS',
+          client: 'Parque Industrial Norte (Demo)',
+          stage: 'bom',
+          installType: 'tercero',
+          subsystems: { Incendios: 'BOM', BMS: 'BOM' },
+          dueDate: offsetDateISO(5),
+          priority: 'alta',
+          blocked: false,
+          blockerReason: '',
+          logs: [
+            { date: offsetDateShort(-1), text: 'Caso de prueba: conteo de sensores en planos arquitectónicos al 80%.' },
+            { date: offsetDateShort(-3), text: 'Reunión inicial con integrador eléctrico para definir alcances.' }
+          ],
+          updatedAt: nowIso
+        },
+        {
+          id: `demo_${seed}_3`,
+          title: 'Audio Ambiental y Voceo IP',
+          client: 'Clínica Santa Elena (Demo)',
+          stage: 'docs_oferta',
+          installType: 'nosotros',
+          subsystems: { Audio: 'Listo', Redes: 'Listo' },
+          dueDate: offsetDateISO(1),
+          priority: 'media',
+          blocked: false,
+          blockerReason: '',
+          logs: [
+            { date: offsetDateShort(0), text: 'Caso de prueba: armando propuesta técnica y cronograma de instalación.' },
+            { date: offsetDateShort(-2), text: 'Precios de switches PoE y parlantes confirmados.' }
+          ],
+          updatedAt: nowIso
+        },
+        {
+          id: `demo_${seed}_4`,
+          title: 'Renovación Red Core y Wi-Fi 6',
+          client: 'Campus Educativo Central (Demo)',
+          stage: 'req_crear',
+          installType: 'no',
+          subsystems: { Redes: 'REQ' },
+          dueDate: offsetDateISO(8),
+          priority: 'baja',
+          blocked: true,
+          blockerReason: 'Pendiente confirmación de puntos de red adicionales',
+          logs: [
+            { date: offsetDateShort(-1), text: 'Caso de prueba: suministro únicamente de equipos activos, sin obra civil.' }
+          ],
+          updatedAt: nowIso
+        },
+        {
+          id: `demo_${seed}_5`,
+          title: 'Integración BMS Climatización',
+          client: 'Centro Comercial Plaza Sol (Demo)',
+          stage: 'rev_jefe',
+          installType: 'definir',
+          subsystems: { BMS: 'Listo', Acceso: 'Listo' },
+          dueDate: offsetDateISO(3),
+          priority: 'media',
+          blocked: false,
+          blockerReason: '',
+          logs: [
+            { date: offsetDateShort(0), text: 'Caso de prueba: oferta lista para revisión de márgenes con jefatura.' }
+          ],
+          updatedAt: nowIso
+        }
+      ];
+    }
+
+    function loadInitialData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw !== null) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            state.projects = parsed;
+            return;
+          }
+        }
+      } catch {}
+
+      state.projects = generateDemoProjects();
+      saveLocal();
+    }
+
+    // --- Helpers ---
+    function esc(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function formatTodayShort() {
+      return offsetDateShort(0);
+    }
+
+    function daysUntil(yyyyMmDd) {
+      if (!yyyyMmDd) return null;
+      const target = new Date(yyyyMmDd + 'T23:59:59');
+      const now = new Date();
+      return Math.ceil((target - now) / 86400000);
+    }
+
+    function formatShortDate(yyyyMmDd) {
+      if (!yyyyMmDd) return '';
+      const parts = yyyyMmDd.split('-');
+      if (parts.length !== 3) return yyyyMmDd;
+      return `${parts[2]}/${parts[1]}`;
+    }
+
+    function cyclePriority(e, id) {
+      e.stopPropagation();
+      const p = state.projects.find(x => x.id === id);
+      if (!p) return;
+      const order = ['alta', 'media', 'baja'];
+      const next = order[(order.indexOf(p.priority || 'media') + 1) % order.length];
+      p.priority = next;
+      p.updatedAt = new Date().toISOString();
+      renderAll();
+      syncPush();
+      showToast(`Prioridad: ${PRIORITY_META[next].label}`);
+    }
+
+    function setFilter(f) {
+      state.filter = f;
+      ['all', 'alta', 'due', 'blocked'].forEach(k => {
+        const el = document.getElementById('flt-' + k);
+        if (el) el.classList.remove('active', 'active-danger', 'active-warn');
+      });
+      const el = document.getElementById('flt-' + f);
+      if (el) {
+        if (f === 'blocked') el.classList.add('active-danger');
+        else if (f === 'due' || f === 'alta') el.classList.add('active-warn');
+        else el.classList.add('active');
+      }
+      renderBoard();
+    }
+
+    function toggleTechFilter(tech) {
+      state.techFilter = (state.techFilter === tech) ? '' : tech;
+      TECHNOLOGIES.forEach(t => {
+        const el = document.getElementById('tech-flt-' + t);
+        if (el) el.classList.toggle('active', state.techFilter === t);
+      });
+      renderBoard();
+    }
+
+    // --- Render KPIs y Tablero ---
+    function renderKPIs() {
+      const active = state.projects.filter(p => p.stage !== 'enviada');
+      const alta = active.filter(p => p.priority === 'alta');
+      const dueSoon = active.filter(p => {
+        const d = daysUntil(p.dueDate);
+        return d !== null && d <= 3;
+      });
+      const blocked = active.filter(p => p.blocked);
+
+      document.getElementById('kpi-strip').innerHTML = `
+        <div class="kpi-pill"><span>Activos:</span> <strong>${active.length}</strong></div>
+        <div class="kpi-pill danger"><span>🔥 Alta:</span> <strong>${alta.length}</strong></div>
+        <div class="kpi-pill warn"><span>⏰ ≤3d:</span> <strong>${dueSoon.length}</strong></div>
+        <div class="kpi-pill"><span>⛔ Detenidos:</span> <strong>${blocked.length}</strong></div>
+      `;
+    }
+
+    function matchesFilters(p) {
+      if (state.filter === 'alta' && p.priority !== 'alta') return false;
+      if (state.filter === 'blocked' && !p.blocked) return false;
+      if (state.filter === 'due') {
+        const d = daysUntil(p.dueDate);
+        if (d === null || d > 3) return false;
+      }
+
+      if (state.techFilter) {
+        const subs = p.subsystems || {};
+        if (!subs[state.techFilter]) return false;
+      }
+
+      if (state.search.trim()) {
+        const q = state.search.trim().toLowerCase();
+        const logsText = (p.logs || []).map(l => l.text).join(' ');
+        const hay = `${p.title} ${p.client} ${p.blockerReason} ${logsText} ${Object.keys(p.subsystems || {}).join(' ')}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }
+
+    function renderBoard() {
+      const board = document.getElementById('kanban-board');
+      const filtered = state.projects.filter(matchesFilters);
+
+      board.innerHTML = STAGES.map((st, idx) => {
+        const items = filtered
+          .filter(p => p.stage === st.id)
+          .sort((a, b) => {
+            const rA = (PRIORITY_META[a.priority] || PRIORITY_META.media).rank;
+            const rB = (PRIORITY_META[b.priority] || PRIORITY_META.media).rank;
+            if (rB !== rA) return rB - rA;
+            if (a.dueDate && b.dueDate) return a.dueDate.localeCompare(b.dueDate);
+            return a.dueDate ? -1 : (b.dueDate ? 1 : 0);
+          });
+
+        const cardsHtml = items.map(p => renderCard(p, idx)).join('');
+
+        return `
+          <section class="column"
+                   data-stage="${st.id}"
+                   ondragover="handleDragOver(event)"
+                   ondragleave="handleDragLeave(event)"
+                   ondrop="handleDrop(event, '${st.id}')">
+            <div class="col-header ${st.id === 'enviada' ? 'done-col' : ''}" title="${esc(st.hint)}">
+              <div class="col-title-wrap">
+                <span class="col-step">${st.step}</span>
+                <span class="col-title">${esc(st.title)}</span>
+              </div>
+              <span class="col-count">${items.length}</span>
+            </div>
+            <div class="col-body">
+              ${cardsHtml}
+            </div>
+          </section>
+        `;
+      }).join('');
+    }
+
+    function renderCard(p, stageIdx) {
+      const prioKey = p.priority || 'media';
+      const prioObj = PRIORITY_META[prioKey] || PRIORITY_META.media;
+      const subs = p.subsystems || {};
+      const subKeys = Object.keys(subs);
+      const latestLog = (p.logs && p.logs.length > 0) ? p.logs[0] : null;
+
+      const dLeft = daysUntil(p.dueDate);
+      let dueText = '';
+      let dueClass = '';
+      if (dLeft !== null) {
+        if (dLeft < 0) { dueText = `Venció (${Math.abs(dLeft)}d)`; dueClass = 'over'; }
+        else if (dLeft === 0) { dueText = 'Hoy'; dueClass = 'over'; }
+        else if (dLeft <= 3) { dueText = `${dLeft}d (${formatShortDate(p.dueDate)})`; dueClass = 'soon'; }
+        else { dueText = formatShortDate(p.dueDate); }
+      }
+
+      return `
+        <article class="project-card prio-${prioKey} ${p.blocked ? 'is-blocked' : ''}"
+                 draggable="true"
+                 title="Clic para editar o agregar bitácora"
+                 ondragstart="handleDragStart(event, '${p.id}')"
+                 ondragend="handleDragEnd(event)"
+                 onclick="openProjectModal('${p.id}')">
+
+          <div class="card-top-meta">
+            <span class="card-client">${esc(p.client || 'Sin cliente')}</span>
+            <span class="prio-pill ${prioObj.cls}" title="Clic para cambiar prioridad rápido" onclick="cyclePriority(event, '${p.id}')">
+              ${prioObj.label}
+            </span>
+          </div>
+
+          <div class="card-title">${esc(p.title)}</div>
+
+          ${subKeys.length ? `
+            <div class="subsys-list">
+              ${subKeys.map(k => `
+                <div class="subsys-row">
+                  <span class="subsys-name t-${esc(k)}">${esc(k)}</span>
+                  <span class="subsys-status st-${esc(subs[k])}">${esc(subs[k])}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          ${p.blocked ? `
+            <div class="blocker-mini" title="${esc(p.blockerReason)}">
+              ⛔ ${esc(p.blockerReason || 'Detenido')}
+            </div>
+          ` : ''}
+
+          ${latestLog ? `
+            <div class="last-log-mini" title="${esc(latestLog.date + ': ' + latestLog.text)}">
+              <span class="last-log-date">${esc(latestLog.date)}:</span> ${esc(latestLog.text)}
+            </div>
+          ` : ''}
+
+          <div class="card-footer" onclick="event.stopPropagation()">
+            <div>
+              ${dueText
+                ? `<span class="due-badge ${dueClass}">📅 ${dueText}</span>`
+                : `<span class="install-mini">${INSTALL_LABELS[p.installType] || ''}</span>`
+              }
+            </div>
+            <div class="quick-arrows">
+              <button class="arrow-btn" title="Retroceder" ${stageIdx === 0 ? 'disabled' : ''} onclick="stepStage('${p.id}', -1)">←</button>
+              <button class="arrow-btn" title="Avanzar" ${stageIdx === STAGES.length - 1 ? 'disabled' : ''} onclick="stepStage('${p.id}', 1)">→</button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderAll() {
+      renderKPIs();
+      renderBoard();
+    }
+
+    // --- Drag & Drop ---
+    function handleDragStart(e, id) {
+      state.draggedId = id;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', id);
+      setTimeout(() => e.target.classList.add('dragging'), 0);
+    }
+
+    function handleDragEnd(e) {
+      e.target.classList.remove('dragging');
+      document.querySelectorAll('.column').forEach(c => c.classList.remove('drag-over'));
+    }
+
+    function handleDragOver(e) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      e.currentTarget.classList.add('drag-over');
+    }
+
+    function handleDragLeave(e) {
+      e.currentTarget.classList.remove('drag-over');
+    }
+
+    function handleDrop(e, targetStage) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      const id = e.dataTransfer.getData('text/plain') || state.draggedId;
+      if (!id) return;
+      moveProjectToStage(id, targetStage);
+    }
+
+    function stepStage(id, delta) {
+      const p = state.projects.find(x => x.id === id);
+      if (!p) return;
+      const idx = STAGES.findIndex(s => s.id === p.stage);
+      const nextIdx = idx + delta;
+      if (nextIdx >= 0 && nextIdx < STAGES.length) {
+        moveProjectToStage(id, STAGES[nextIdx].id);
+      }
+    }
+
+    function moveProjectToStage(id, targetStage) {
+      const p = state.projects.find(x => x.id === id);
+      if (!p || p.stage === targetStage) return;
+      p.stage = targetStage;
+      p.updatedAt = new Date().toISOString();
+
+      const stObj = STAGES.find(s => s.id === targetStage);
+      p.logs = p.logs || [];
+      p.logs.unshift({ date: formatTodayShort(), text: `Pasó a: ${stObj ? stObj.title : targetStage}` });
+
+      showToast(`Movido a: ${stObj ? stObj.title : targetStage}`);
+      renderAll();
+      syncPush();
+    }
+
+    // --- Modal Limpio y Rápido ---
+    function openProjectModal(id = null) {
+      const isEdit = !!id;
+      const p = isEdit
+        ? state.projects.find(x => x.id === id)
+        : {
+            id: 'p_' + Date.now().toString(36),
+            title: '',
+            client: '',
+            stage: 'carpeta',
+            installType: 'definir',
+            subsystems: {},
+            dueDate: '',
+            priority: 'media',
+            blocked: false,
+            blockerReason: '',
+            logs: []
+          };
+
+      if (!p) return;
+      state.tempLogs = JSON.parse(JSON.stringify(p.logs || []));
+      const subs = p.subsystems || {};
+      const curPrio = p.priority || 'media';
+
+      const dialog = document.getElementById('modal-dialog');
+      dialog.innerHTML = `
+        <div class="modal-header">
+          <h2>${isEdit ? '✏️ Editar Proyecto' : '✨ Nuevo Proyecto'}</h2>
+          <button class="btn btn-outline" onclick="closeModal()">✕ Cerrar</button>
+        </div>
+
+        <form onsubmit="saveProjectForm(event, ${isEdit ? `'${p.id}'` : 'null'})">
+          <div class="modal-body">
+            <!-- Columna Izquierda: Lo esencial -->
+            <div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="f-client">Cliente *</label>
+                  <input id="f-client" type="text" required value="${esc(p.client)}" placeholder="Ej. Empresa Cliente">
+                </div>
+                <div class="form-group">
+                  <label for="f-title">Proyecto *</label>
+                  <input id="f-title" type="text" required value="${esc(p.title)}" placeholder="Ej. Control de Acceso">
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Prioridad</label>
+                  <div class="prio-selector">
+                    <label class="prio-option"><input type="radio" name="f-prio" value="alta" ${curPrio === 'alta' ? 'checked' : ''}>🔥 Alta</label>
+                    <label class="prio-option"><input type="radio" name="f-prio" value="media" ${curPrio === 'media' ? 'checked' : ''}>🟡 Media</label>
+                    <label class="prio-option"><input type="radio" name="f-prio" value="baja" ${curPrio === 'baja' ? 'checked' : ''}>⚪ Baja</label>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="f-due">Fecha límite</label>
+                  <input id="f-due" type="date" value="${esc(p.dueDate)}">
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="f-stage">Etapa actual</label>
+                  <select id="f-stage">
+                    ${STAGES.map(s => `<option value="${s.id}" ${p.stage === s.id ? 'selected' : ''}>${s.step}. ${esc(s.title)}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="f-install-type">Instalación</label>
+                  <select id="f-install-type">
+                    <option value="nosotros" ${p.installType === 'nosotros' ? 'selected' : ''}>🛠️ Instalamos</option>
+                    <option value="tercero" ${p.installType === 'tercero' ? 'selected' : ''}>🤝 Tercero instala</option>
+                    <option value="no" ${p.installType === 'no' ? 'selected' : ''}>📦 Solo equipo</option>
+                    <option value="definir" ${p.installType === 'definir' ? 'selected' : ''}>❓ Por definir</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group" style="margin-bottom:0;">
+                <label>Subsistemas y avance</label>
+                <div class="subsys-grid">
+                  ${TECHNOLOGIES.map(t => {
+                    const active = !!subs[t];
+                    const curSt = subs[t] || 'BOM';
+                    return `
+                      <div class="subsys-edit-item">
+                        <label>
+                          <input type="checkbox" name="f-sub-chk" value="${t}" ${active ? 'checked' : ''} onchange="document.getElementById('sub-st-${t}').disabled = !this.checked">
+                          <span class="t-${t}">${t}</span>
+                        </label>
+                        <select id="sub-st-${t}" ${active ? '' : 'disabled'}>
+                          ${SUBSYS_STATES.map(s => `<option value="${s}" ${curSt === s ? 'selected' : ''}>${s}</option>`).join('')}
+                        </select>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- Columna Derecha: Bloqueo y Bitácora -->
+            <div>
+              <div class="alert-box ${p.blocked ? 'danger-active' : ''}" id="blocker-box">
+                <label class="switch-row">
+                  <span>⛔ ¿Detenido / esperando proveedor?</span>
+                  <input type="checkbox" id="f-blocked" ${p.blocked ? 'checked' : ''} onchange="toggleBlocker(this.checked)">
+                </label>
+                <div id="blocker-fields" style="margin-top:8px; display:${p.blocked ? 'block' : 'none'};">
+                  <input id="f-blocker-reason" type="text" value="${esc(p.blockerReason)}" placeholder="Ej. Esperando cotización de proveedor">
+                </div>
+              </div>
+
+              <div class="form-group" style="margin-bottom:0;">
+                <label>📅 Bitácora rápida (Enter para agregar)</label>
+                <div class="add-inline-row">
+                  <input type="text" id="new-log-date" style="width:88px; flex-shrink:0;" value="${formatTodayShort()}">
+                  <input type="text" id="new-log-input" placeholder="¿Qué falta o qué avanzaste hoy?" onkeydown="if(event.key==='Enter'){event.preventDefault(); addTempLog();}">
+                  <button type="button" class="btn btn-primary" onclick="addTempLog()">+</button>
+                </div>
+                <div class="log-feed" id="modal-log-feed"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <div>
+              ${isEdit ? `<button type="button" class="btn btn-danger" onclick="deleteProject('${p.id}')">🗑️ Eliminar</button>` : ''}
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+              <button type="submit" class="btn btn-primary">💾 Guardar</button>
+            </div>
+          </div>
+        </form>
+      `;
+
+      renderModalLogs();
+      document.getElementById('modal-backdrop').classList.add('open');
+    }
+
+    function toggleBlocker(isOn) {
+      document.getElementById('blocker-box').classList.toggle('danger-active', isOn);
+      document.getElementById('blocker-fields').style.display = isOn ? 'block' : 'none';
+    }
+
+    function renderModalLogs() {
+      const feed = document.getElementById('modal-log-feed');
+      if (!feed) return;
+      if (state.tempLogs.length === 0) {
+        feed.innerHTML = `<div style="font-size:0.75rem; color:var(--text-muted); padding:6px;">Sin notas aún.</div>`;
+        return;
+      }
+      feed.innerHTML = state.tempLogs.map((entry, i) => `
+        <div class="log-entry">
+          <span class="log-entry-date">${esc(entry.date)}</span>
+          <span class="log-entry-text">${esc(entry.text)}</span>
+          <button type="button" class="del-mini" title="Borrar" onclick="state.tempLogs.splice(${i}, 1); renderModalLogs();">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function addTempLog() {
+      const dateInp = document.getElementById('new-log-date');
+      const txtInp = document.getElementById('new-log-input');
+      const txt = txtInp.value.trim();
+      if (!txt) return;
+      state.tempLogs.unshift({
+        date: dateInp.value.trim() || formatTodayShort(),
+        text: txt
+      });
+      txtInp.value = '';
+      renderModalLogs();
+    }
+
+    function saveProjectForm(e, editId) {
+      e.preventDefault();
+      const blocked = document.getElementById('f-blocked').checked;
+      const existing = editId ? state.projects.find(x => x.id === editId) : null;
+      const prioRadio = document.querySelector('input[name="f-prio"]:checked');
+
+      const pendingLog = document.getElementById('new-log-input').value.trim();
+      if (pendingLog) {
+        const logDate = document.getElementById('new-log-date').value.trim() || formatTodayShort();
+        state.tempLogs.unshift({ date: logDate, text: pendingLog });
+      }
+
+      const subsystems = {};
+      document.querySelectorAll('input[name="f-sub-chk"]:checked').forEach(cb => {
+        const tech = cb.value;
+        const stEl = document.getElementById('sub-st-' + tech);
+        subsystems[tech] = stEl ? stEl.value : 'BOM';
+      });
+
+      const obj = {
+        id: editId || ('p_' + Date.now().toString(36)),
+        title: document.getElementById('f-title').value.trim(),
+        client: document.getElementById('f-client').value.trim(),
+        priority: prioRadio ? prioRadio.value : 'media',
+        dueDate: document.getElementById('f-due').value,
+        stage: document.getElementById('f-stage').value,
+        installType: document.getElementById('f-install-type').value,
+        subsystems,
+        blocked,
+        blockerReason: document.getElementById('f-blocker-reason').value.trim(),
+        logs: state.tempLogs,
+        updatedAt: new Date().toISOString()
+      };
+
+      if (existing) {
+        Object.assign(existing, obj);
+        showToast('✅ Proyecto actualizado');
+      } else {
+        state.projects.unshift(obj);
+        showToast('🎉 Proyecto agregado');
+      }
+
+      closeModal();
+      renderAll();
+      syncPush();
+    }
+
+    function deleteProject(id) {
+      if (!confirm('¿Eliminar este proyecto?')) return;
+      state.projects = state.projects.filter(p => p.id !== id);
+      closeModal();
+      showToast('Proyecto eliminado');
+      renderAll();
+      syncPush();
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.remove('open');
+    }
+
+    // --- Modal Firebase Nube ---
+    function openCloudModal() {
+      const dialog = document.getElementById('modal-dialog');
+      dialog.innerHTML = `
+        <div class="modal-header">
+          <h2>☁️ Sincronización en la Nube (Firebase)</h2>
+          <button class="btn btn-outline" onclick="closeModal()">✕ Cerrar</button>
+        </div>
+        <div class="modal-body single-col">
+          <p style="margin:0; font-size:0.84rem; color:var(--text-muted);">
+            Conecta tu URL de <strong>Firebase Realtime Database</strong> para respaldar y sincronizar tu tablero.
+          </p>
+          <div class="form-group">
+            <label for="cloud-url-inp">URL de Firebase Realtime Database</label>
+            <input type="url" id="cloud-url-inp" value="${esc(getDbUrl())}" placeholder="https://tu-proyecto-default-rtdb.firebaseio.com">
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="saveCloudSettings()">💾 Guardar y Subir</button>
+            <button class="btn btn-outline" onclick="syncPull(false); closeModal();">⬇️ Descargar de Nube</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('modal-backdrop').classList.add('open');
+    }
+
+    async function saveCloudSettings() {
+      const val = document.getElementById('cloud-url-inp').value;
+      setDbUrl(val);
+      closeModal();
+      if (getDbUrl()) {
+        await syncPush();
+        showToast('✅ Sincronizado con Firebase');
+      } else {
+        showToast('Modo local activado');
+      }
+    }
+
+    // --- Modal Respaldo JSON, Datos de Prueba y Exportar CSV ---
+    function openBackupModal() {
+      const dialog = document.getElementById('modal-dialog');
+      dialog.innerHTML = `
+        <div class="modal-header">
+          <h2>💾 Respaldo y Datos (${APP_VERSION})</h2>
+          <button class="btn btn-outline" onclick="closeModal()">✕ Cerrar</button>
+        </div>
+        <div class="modal-body single-col">
+          <div class="backup-section-title">Respaldo de tus proyectos</div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="downloadJSON()">⬇️ Descargar Respaldo (.json)</button>
+            <label class="btn btn-outline" style="margin:0; cursor:pointer;">
+              ⬆️ Importar Respaldo (.json)
+              <input type="file" accept=".json,application/json" style="display:none;" onchange="uploadJSON(event)">
+            </label>
+          </div>
+          <div class="backup-section-title">Modo demostración / limpieza</div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-outline" onclick="loadDemoData()">🧪 Cargar casos de prueba</button>
+            <button class="btn btn-danger" onclick="clearAllProjects()">🗑️ Vaciar tablero</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('modal-backdrop').classList.add('open');
+    }
+
+    function loadDemoData() {
+      if (state.projects.length > 0 && !confirm('¿Reemplazar los proyectos actuales por nuevos casos de prueba?')) {
+        return;
+      }
+      state.projects = generateDemoProjects();
+      closeModal();
+      renderAll();
+      syncPush();
+      showToast('🧪 Casos de prueba generados');
+    }
+
+    function clearAllProjects() {
+      if (state.projects.length === 0) {
+        closeModal();
+        return;
+      }
+      if (!confirm('¿Eliminar TODOS los proyectos del tablero? Esta acción no se puede deshacer sin respaldo.')) {
+        return;
+      }
+      state.projects = [];
+      closeModal();
+      renderAll();
+      syncPush();
+      showToast('🗑️ Tablero vaciado');
+    }
+
+    function downloadJSON() {
+      const blob = new Blob([JSON.stringify(state.projects, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pipeline-preventa-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('✅ Respaldo JSON descargado');
+    }
+
+    function uploadJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const arr = JSON.parse(ev.target.result);
+          if (!Array.isArray(arr)) throw new Error();
+          state.projects = arr;
+          renderAll();
+          syncPush();
+          closeModal();
+          showToast('✅ Proyectos restaurados');
+        } catch {
+          showToast('❌ Archivo JSON no válido');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportCSV() {
+      const headers = ['Etapa', 'Prioridad', 'Fecha Limite', 'Cliente', 'Proyecto', 'Subsistemas', 'Instalacion', 'Detenido', 'Motivo', 'Ultima Bitacora'];
+      const rows = state.projects.map(p => {
+        const st = STAGES.find(s => s.id === p.stage);
+        const subsStr = Object.entries(p.subsystems || {}).map(([k, v]) => `${k}: ${v}`).join(' | ');
+        const lastLog = (p.logs && p.logs[0]) ? `${p.logs[0].date}: ${p.logs[0].text}` : '';
+
+        return [
+          st ? `${st.step}. ${st.title}` : p.stage,
+          (p.priority || 'media').toUpperCase(),
+          p.dueDate,
+          p.client,
+          p.title,
+          subsStr,
+          INSTALL_LABELS[p.installType] || '',
+          p.blocked ? 'SI' : 'NO',
+          p.blocked ? p.blockerReason : '',
+          lastLog
+        ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',');
+      });
+
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `reporte-preventa-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('📊 Reporte CSV descargado');
+    }
+
+    // --- Arranque ---
+    loadInitialData();
+    updateCloudBadge();
+    renderAll();
+    if (getDbUrl()) syncPull(true);
+  </script>
+</body>
+</html>
