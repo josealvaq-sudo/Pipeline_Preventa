@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pipeline Preventa — Kanban v1.1</title>
+  <title>Pipeline Preventa — Kanban v1.2</title>
   <link id="dynamic-favicon" rel="icon" type="image/png" href="">
   <style>
     :root {
@@ -250,6 +250,10 @@
       gap: 9px;
       width: 100%;
       align-items: start;
+    }
+
+    .board.hide-sent {
+      grid-template-columns: repeat(7, minmax(185px, 1fr));
     }
 
     .column {
@@ -581,6 +585,12 @@
       flex-shrink: 0;
     }
 
+    .modal-footer-left {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .form-group { margin-bottom: 11px; }
     .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
@@ -789,13 +799,14 @@
       <div class="brand">
         <div class="brand-logo">PP</div>
         <h1>Pipeline Preventa</h1>
-        <span class="version-badge">v1.1</span>
+        <span class="version-badge">v1.2</span>
       </div>
 
       <div class="kpi-strip" id="kpi-strip"></div>
 
       <div class="top-actions">
         <button class="btn btn-dark-ghost" id="cloud-status-btn" onclick="openCloudModal()">☁️ Local</button>
+        <button class="btn btn-dark-ghost" title="Copiar resumen ejecutivo al portapapeles" onclick="copyStatusSummary()">📤 Resumen</button>
         <button class="btn btn-dark-ghost" onclick="exportCSV()">📊 Excel</button>
         <button class="btn btn-dark-ghost" onclick="openBackupModal()">💾 Respaldo</button>
         <button class="btn btn-primary" onclick="openProjectModal()">+ Nuevo Proyecto</button>
@@ -826,6 +837,10 @@
         <button class="filter-chip" id="tech-flt-Incendios" onclick="toggleTechFilter('Incendios')">Incendios</button>
         <button class="filter-chip" id="tech-flt-Redes" onclick="toggleTechFilter('Redes')">Redes</button>
       </div>
+
+      <div class="toolbar-group">
+        <button class="filter-chip" id="toggle-sent-btn" onclick="toggleHideSent()">👁️ Ocultar Enviadas</button>
+      </div>
     </div>
 
     <!-- Tablero Kanban -->
@@ -842,11 +857,12 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VERSION = 'v1.1';
+    const APP_VERSION = 'v1.2';
     const DEFAULT_DB_URL = '';
 
     const STORAGE_KEY = 'pipeline_preventa_projects_v4';
     const STORAGE_DB_KEY = 'pipeline_preventa_db_url_v4';
+    const STORAGE_HIDE_SENT_KEY = 'pipeline_preventa_hide_sent_v1';
 
     const TECHNOLOGIES = ['Audio', 'BMS', 'CCTV', 'Acceso', 'Incendios', 'Redes'];
     const SUBSYS_STATES = ['BOM', 'Cotizando', 'REQ', 'Listo'];
@@ -880,6 +896,7 @@
       filter: 'all',
       techFilter: '',
       search: '',
+      hideSent: localStorage.getItem(STORAGE_HIDE_SENT_KEY) === '1',
       draggedId: null,
       tempLogs: []
     };
@@ -1162,6 +1179,89 @@
       renderBoard();
     }
 
+    function toggleHideSent() {
+      state.hideSent = !state.hideSent;
+      localStorage.setItem(STORAGE_HIDE_SENT_KEY, state.hideSent ? '1' : '0');
+      renderBoard();
+    }
+
+    function updateHideSentButton() {
+      const btn = document.getElementById('toggle-sent-btn');
+      if (!btn) return;
+      const sentCount = state.projects.filter(p => p.stage === 'enviada').length;
+      btn.classList.toggle('active', state.hideSent);
+      btn.textContent = state.hideSent
+        ? `👁️ Mostrar Enviadas (${sentCount})`
+        : '👁️ Ocultar Enviadas';
+    }
+
+    // --- Resumen Ejecutivo en 1 Clic ---
+    async function copyStatusSummary() {
+      const active = state.projects
+        .filter(p => p.stage !== 'enviada')
+        .sort((a, b) => {
+          const rA = (PRIORITY_META[a.priority] || PRIORITY_META.media).rank;
+          const rB = (PRIORITY_META[b.priority] || PRIORITY_META.media).rank;
+          if (rB !== rA) return rB - rA;
+          if (a.dueDate && b.dueDate) return a.dueDate.localeCompare(b.dueDate);
+          return a.dueDate ? -1 : (b.dueDate ? 1 : 0);
+        });
+
+      const altaCount = active.filter(p => p.priority === 'alta').length;
+      const dueSoonCount = active.filter(p => {
+        const d = daysUntil(p.dueDate);
+        return d !== null && d <= 3;
+      }).length;
+      const blockedCount = active.filter(p => p.blocked).length;
+
+      const todayLabel = new Date().toLocaleDateString('es-CR');
+      const lines = [
+        `📊 RESUMEN PIPELINE PREVENTA (${todayLabel})`,
+        `Activos: ${active.length} | 🔥 Alta: ${altaCount} | ⏰ ≤3d: ${dueSoonCount} | ⛔ Detenidos: ${blockedCount}`,
+        ''
+      ];
+
+      if (active.length === 0) {
+        lines.push('Sin proyectos activos pendientes en el tablero.');
+      } else {
+        active.forEach(p => {
+          const stObj = STAGES.find(s => s.id === p.stage);
+          const stageTxt = stObj ? `${stObj.step}. ${stObj.title}` : p.stage;
+          const prioObj = PRIORITY_META[p.priority || 'media'] || PRIORITY_META.media;
+          const subsTxt = Object.entries(p.subsystems || {}).map(([k, v]) => `${k}: ${v}`).join(', ');
+          const dueTxt = p.dueDate ? ` | Vence: ${formatShortDate(p.dueDate)}` : '';
+          const blockTxt = p.blocked ? ` | ⛔ ${p.blockerReason || 'Detenido'}` : '';
+          const lastLog = (p.logs && p.logs[0]) ? `   Última nota (${p.logs[0].date}): ${p.logs[0].text}` : '';
+
+          lines.push(`${prioObj.label} | ${p.client || 'Sin cliente'} — ${p.title}`);
+          lines.push(`   Etapa: ${stageTxt}${dueTxt}${subsTxt ? ` | Subs: ${subsTxt}` : ''}${blockTxt}`);
+          if (lastLog) lines.push(lastLog);
+          lines.push('');
+        });
+      }
+
+      const summaryText = lines.join('\n').trim();
+
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(summaryText);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = summaryText;
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        showToast('📤 Resumen copiado al portapapeles');
+      } catch {
+        showToast('❌ No se pudo copiar el resumen');
+      }
+    }
+
     // --- Render KPIs y Tablero ---
     function renderKPIs() {
       const active = state.projects.filter(p => p.stage !== 'enviada');
@@ -1205,8 +1305,13 @@
     function renderBoard() {
       const board = document.getElementById('kanban-board');
       const filtered = state.projects.filter(matchesFilters);
+      const visibleStages = state.hideSent ? STAGES.filter(s => s.id !== 'enviada') : STAGES;
 
-      board.innerHTML = STAGES.map((st, idx) => {
+      board.classList.toggle('hide-sent', state.hideSent);
+      updateHideSentButton();
+
+      board.innerHTML = visibleStages.map(st => {
+        const realIdx = STAGES.findIndex(s => s.id === st.id);
         const items = filtered
           .filter(p => p.stage === st.id)
           .sort((a, b) => {
@@ -1217,7 +1322,7 @@
             return a.dueDate ? -1 : (b.dueDate ? 1 : 0);
           });
 
-        const cardsHtml = items.map(p => renderCard(p, idx)).join('');
+        const cardsHtml = items.map(p => renderCard(p, realIdx)).join('');
 
         return `
           <section class="column"
@@ -1369,7 +1474,8 @@
       p.logs = p.logs || [];
       p.logs.unshift({ date: formatTodayShort(), text: `Pasó a: ${stObj ? stObj.title : targetStage}` });
 
-      showToast(`Movido a: ${stObj ? stObj.title : targetStage}`);
+      const extra = (targetStage === 'enviada' && state.hideSent) ? ' (oculta)' : '';
+      showToast(`Movido a: ${stObj ? stObj.title : targetStage}${extra}`);
       renderAll();
       syncPush();
     }
@@ -1500,8 +1606,11 @@
           </div>
 
           <div class="modal-footer">
-            <div>
-              ${isEdit ? `<button type="button" class="btn btn-danger" onclick="deleteProject('${p.id}')">🗑️ Eliminar</button>` : ''}
+            <div class="modal-footer-left">
+              ${isEdit ? `
+                <button type="button" class="btn btn-danger" onclick="deleteProject('${p.id}')">🗑️ Eliminar</button>
+                <button type="button" class="btn btn-outline" title="Clonar proyecto en Carpeta/Docs" onclick="duplicateProject('${p.id}')">📋 Duplicar</button>
+              ` : ''}
             </div>
             <div style="display:flex; gap:8px;">
               <button type="button" class="btn btn-outline" onclick="closeModal()">Cancelar</button>
@@ -1513,6 +1622,32 @@
 
       renderModalLogs();
       document.getElementById('modal-backdrop').classList.add('open');
+    }
+
+    function duplicateProject(id) {
+      const p = state.projects.find(x => x.id === id);
+      if (!p) return;
+
+      const copy = {
+        id: 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        title: `${p.title} (Copia)`,
+        client: p.client,
+        stage: 'carpeta',
+        installType: p.installType || 'definir',
+        subsystems: JSON.parse(JSON.stringify(p.subsystems || {})),
+        dueDate: p.dueDate || '',
+        priority: p.priority || 'media',
+        blocked: false,
+        blockerReason: '',
+        logs: [{ date: formatTodayShort(), text: `Duplicado desde: ${p.title}` }],
+        updatedAt: new Date().toISOString()
+      };
+
+      state.projects.unshift(copy);
+      renderAll();
+      syncPush();
+      openProjectModal(copy.id);
+      showToast('📋 Proyecto duplicado en Carpeta/Docs');
     }
 
     function toggleBlocker(isOn) {
