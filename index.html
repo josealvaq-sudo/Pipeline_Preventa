@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pipeline Preventa — Kanban v1.2</title>
+  <title>Pipeline Preventa — Kanban v1.3</title>
   <link id="dynamic-favicon" rel="icon" type="image/png" href="">
   <style>
     :root {
@@ -14,6 +14,10 @@
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
       --primary-soft: #eff6ff;
+      --training: #7c3aed;
+      --training-hover: #6d28d9;
+      --training-soft: #f5f3ff;
+      --training-border: #c4b5fd;
       --text: #0f172a;
       --text-muted: #64748b;
       --border: #e2e8f0;
@@ -117,11 +121,13 @@
 
     .kpi-pill.danger { border-color: rgba(248, 113, 113, 0.45); background: rgba(220, 38, 38, 0.22); color: #fecaca; }
     .kpi-pill.warn { border-color: rgba(251, 191, 36, 0.4); background: rgba(217, 119, 6, 0.2); color: #fde68a; }
+    .kpi-pill.training { border-color: rgba(167, 139, 250, 0.48); background: rgba(124, 58, 237, 0.28); color: #ddd6fe; }
 
     .top-actions {
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-wrap: wrap;
     }
 
     /* Barra de herramientas y filtros */
@@ -188,6 +194,7 @@
     .filter-chip.active { background: var(--primary-soft); border-color: #93c5fd; color: var(--primary); }
     .filter-chip.active-danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
     .filter-chip.active-warn { background: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
+    .filter-chip.active-training { background: var(--training-soft); border-color: var(--training-border); color: var(--training-hover); }
 
     .divider-v {
       width: 1px;
@@ -214,6 +221,9 @@
 
     .btn-primary { background: var(--primary); color: #ffffff; }
     .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-training { background: var(--training); color: #ffffff; }
+    .btn-training:hover { background: var(--training-hover); }
 
     .btn-dark-ghost {
       background: rgba(255, 255, 255, 0.1);
@@ -364,6 +374,47 @@
       border-color: var(--danger-border);
     }
 
+    /* Diferenciación visual para Entrenamientos */
+    .project-card.is-training {
+      background: var(--training-soft);
+      border-color: var(--training-border);
+      border-left-color: var(--training);
+    }
+
+    .project-card.is-training.is-blocked {
+      background: linear-gradient(180deg, #f5f3ff 0%, #fff1f2 100%);
+      border-color: var(--danger-border);
+      border-left-color: var(--training);
+    }
+
+    .project-card.is-training .subsys-row {
+      background: #ede9fe;
+      border-color: #ddd6fe;
+    }
+
+    .project-card.is-training .last-log-mini {
+      background: #ede9fe;
+      border-left-color: var(--training);
+    }
+
+    .project-card.is-training .card-footer {
+      border-top-color: #ddd6fe;
+    }
+
+    .training-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.61rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #ede9fe;
+      color: var(--training-hover);
+      border: 1px solid var(--training-border);
+      margin-bottom: 4px;
+    }
+
     .card-top-meta {
       display: flex;
       justify-content: space-between;
@@ -471,6 +522,10 @@
     .last-log-date {
       font-weight: 700;
       color: var(--primary);
+    }
+
+    .project-card.is-training .last-log-date {
+      color: var(--training-hover);
     }
 
     .card-footer {
@@ -616,6 +671,40 @@
     input:focus, select:focus {
       outline: none;
       border-color: var(--primary);
+    }
+
+    /* Selector visual de Tipo (Proyecto vs Entrenamiento) */
+    .type-selector {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .type-option {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface-alt);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .type-option input { display: none; }
+    .type-option:has(input[value="proyecto"]:checked) {
+      background: var(--primary-soft);
+      border-color: #93c5fd;
+      color: var(--primary);
+    }
+    .type-option:has(input[value="entrenamiento"]:checked) {
+      background: var(--training-soft);
+      border-color: var(--training-border);
+      color: var(--training-hover);
     }
 
     /* Selector visual de Prioridad */
@@ -799,7 +888,7 @@
       <div class="brand">
         <div class="brand-logo">PP</div>
         <h1>Pipeline Preventa</h1>
-        <span class="version-badge">v1.2</span>
+        <span class="version-badge">v1.3</span>
       </div>
 
       <div class="kpi-strip" id="kpi-strip"></div>
@@ -809,6 +898,7 @@
         <button class="btn btn-dark-ghost" title="Copiar resumen ejecutivo al portapapeles" onclick="copyStatusSummary()">📤 Resumen</button>
         <button class="btn btn-dark-ghost" onclick="exportCSV()">📊 Excel</button>
         <button class="btn btn-dark-ghost" onclick="openBackupModal()">💾 Respaldo</button>
+        <button class="btn btn-training" onclick="openProjectModal(null, 'entrenamiento')">🎓 + Entrenamiento</button>
         <button class="btn btn-primary" onclick="openProjectModal()">+ Nuevo Proyecto</button>
       </div>
     </header>
@@ -820,13 +910,14 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
-          <input type="text" id="search-input" placeholder="Buscar proyecto, cliente o nota..." oninput="state.search = this.value; renderBoard();">
+          <input type="text" id="search-input" placeholder="Buscar proyecto, entrenamiento o nota..." oninput="state.search = this.value; renderBoard();">
         </div>
 
         <button class="filter-chip active" id="flt-all" onclick="setFilter('all')">Todos</button>
         <button class="filter-chip" id="flt-alta" onclick="setFilter('alta')">🔥 Alta Prioridad</button>
         <button class="filter-chip" id="flt-due" onclick="setFilter('due')">⏰ Vencen ≤3d</button>
         <button class="filter-chip" id="flt-blocked" onclick="setFilter('blocked')">⛔ Detenidos</button>
+        <button class="filter-chip" id="flt-training" onclick="setFilter('training')">🎓 Entrenamientos</button>
 
         <div class="divider-v"></div>
 
@@ -857,7 +948,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const APP_VERSION = 'v1.2';
+    const APP_VERSION = 'v1.3';
     const DEFAULT_DB_URL = '';
 
     const STORAGE_KEY = 'pipeline_preventa_projects_v4';
@@ -1007,6 +1098,7 @@
       return [
         {
           id: `demo_${seed}_1`,
+          type: 'proyecto',
           title: 'Control de Acceso y CCTV IP',
           client: 'Torre Corporativa Horizonte (Demo)',
           stage: 'cotizando',
@@ -1024,6 +1116,7 @@
         },
         {
           id: `demo_${seed}_2`,
+          type: 'proyecto',
           title: 'Detección de Incendios y BMS',
           client: 'Parque Industrial Norte (Demo)',
           stage: 'bom',
@@ -1041,6 +1134,7 @@
         },
         {
           id: `demo_${seed}_3`,
+          type: 'proyecto',
           title: 'Audio Ambiental y Voceo IP',
           client: 'Clínica Santa Elena (Demo)',
           stage: 'docs_oferta',
@@ -1058,6 +1152,7 @@
         },
         {
           id: `demo_${seed}_4`,
+          type: 'proyecto',
           title: 'Renovación Red Core y Wi-Fi 6',
           client: 'Campus Educativo Central (Demo)',
           stage: 'req_crear',
@@ -1074,6 +1169,7 @@
         },
         {
           id: `demo_${seed}_5`,
+          type: 'proyecto',
           title: 'Integración BMS Climatización',
           client: 'Centro Comercial Plaza Sol (Demo)',
           stage: 'rev_jefe',
@@ -1085,6 +1181,23 @@
           blockerReason: '',
           logs: [
             { date: offsetDateShort(0), text: 'Caso de prueba: oferta lista para revisión de márgenes con jefatura.' }
+          ],
+          updatedAt: nowIso
+        },
+        {
+          id: `demo_${seed}_6`,
+          type: 'entrenamiento',
+          title: 'Taller Certificación Controladores BMS',
+          client: 'Equipo Interno / Marca (Demo)',
+          stage: 'carpeta',
+          installType: 'no',
+          subsystems: { BMS: 'BOM', Redes: 'BOM' },
+          dueDate: offsetDateISO(4),
+          priority: 'media',
+          blocked: false,
+          blockerReason: '',
+          logs: [
+            { date: offsetDateShort(0), text: 'Caso de prueba (Entrenamiento): preparando temario y laboratorio de pruebas.' }
           ],
           updatedAt: nowIso
         }
@@ -1142,6 +1255,10 @@
       return `${parts[2]}/${parts[1]}`;
     }
 
+    function isTrainingItem(p) {
+      return (p && p.type === 'entrenamiento');
+    }
+
     function cyclePriority(e, id) {
       e.stopPropagation();
       const p = state.projects.find(x => x.id === id);
@@ -1157,14 +1274,15 @@
 
     function setFilter(f) {
       state.filter = f;
-      ['all', 'alta', 'due', 'blocked'].forEach(k => {
+      ['all', 'alta', 'due', 'blocked', 'training'].forEach(k => {
         const el = document.getElementById('flt-' + k);
-        if (el) el.classList.remove('active', 'active-danger', 'active-warn');
+        if (el) el.classList.remove('active', 'active-danger', 'active-warn', 'active-training');
       });
       const el = document.getElementById('flt-' + f);
       if (el) {
         if (f === 'blocked') el.classList.add('active-danger');
         else if (f === 'due' || f === 'alta') el.classList.add('active-warn');
+        else if (f === 'training') el.classList.add('active-training');
         else el.classList.add('active');
       }
       renderBoard();
@@ -1213,16 +1331,17 @@
         return d !== null && d <= 3;
       }).length;
       const blockedCount = active.filter(p => p.blocked).length;
+      const trainingCount = active.filter(isTrainingItem).length;
 
       const todayLabel = new Date().toLocaleDateString('es-CR');
       const lines = [
         `📊 RESUMEN PIPELINE PREVENTA (${todayLabel})`,
-        `Activos: ${active.length} | 🔥 Alta: ${altaCount} | ⏰ ≤3d: ${dueSoonCount} | ⛔ Detenidos: ${blockedCount}`,
+        `Activos: ${active.length} | 🔥 Alta: ${altaCount} | ⏰ ≤3d: ${dueSoonCount} | ⛔ Detenidos: ${blockedCount} | 🎓 Entrenamientos: ${trainingCount}`,
         ''
       ];
 
       if (active.length === 0) {
-        lines.push('Sin proyectos activos pendientes en el tablero.');
+        lines.push('Sin proyectos o entrenamientos activos pendientes en el tablero.');
       } else {
         active.forEach(p => {
           const stObj = STAGES.find(s => s.id === p.stage);
@@ -1231,9 +1350,10 @@
           const subsTxt = Object.entries(p.subsystems || {}).map(([k, v]) => `${k}: ${v}`).join(', ');
           const dueTxt = p.dueDate ? ` | Vence: ${formatShortDate(p.dueDate)}` : '';
           const blockTxt = p.blocked ? ` | ⛔ ${p.blockerReason || 'Detenido'}` : '';
+          const typePrefix = isTrainingItem(p) ? '🎓 [Entrenamiento] ' : '';
           const lastLog = (p.logs && p.logs[0]) ? `   Última nota (${p.logs[0].date}): ${p.logs[0].text}` : '';
 
-          lines.push(`${prioObj.label} | ${p.client || 'Sin cliente'} — ${p.title}`);
+          lines.push(`${prioObj.label} | ${typePrefix}${p.client || 'Sin cliente'} — ${p.title}`);
           lines.push(`   Etapa: ${stageTxt}${dueTxt}${subsTxt ? ` | Subs: ${subsTxt}` : ''}${blockTxt}`);
           if (lastLog) lines.push(lastLog);
           lines.push('');
@@ -1271,18 +1391,21 @@
         return d !== null && d <= 3;
       });
       const blocked = active.filter(p => p.blocked);
+      const trainings = active.filter(isTrainingItem);
 
       document.getElementById('kpi-strip').innerHTML = `
         <div class="kpi-pill"><span>Activos:</span> <strong>${active.length}</strong></div>
         <div class="kpi-pill danger"><span>🔥 Alta:</span> <strong>${alta.length}</strong></div>
         <div class="kpi-pill warn"><span>⏰ ≤3d:</span> <strong>${dueSoon.length}</strong></div>
         <div class="kpi-pill"><span>⛔ Detenidos:</span> <strong>${blocked.length}</strong></div>
+        <div class="kpi-pill training"><span>🎓 Entren.:</span> <strong>${trainings.length}</strong></div>
       `;
     }
 
     function matchesFilters(p) {
       if (state.filter === 'alta' && p.priority !== 'alta') return false;
       if (state.filter === 'blocked' && !p.blocked) return false;
+      if (state.filter === 'training' && !isTrainingItem(p)) return false;
       if (state.filter === 'due') {
         const d = daysUntil(p.dueDate);
         if (d === null || d > 3) return false;
@@ -1296,7 +1419,8 @@
       if (state.search.trim()) {
         const q = state.search.trim().toLowerCase();
         const logsText = (p.logs || []).map(l => l.text).join(' ');
-        const hay = `${p.title} ${p.client} ${p.blockerReason} ${logsText} ${Object.keys(p.subsystems || {}).join(' ')}`.toLowerCase();
+        const typeLabel = isTrainingItem(p) ? 'entrenamiento' : 'proyecto';
+        const hay = `${typeLabel} ${p.title} ${p.client} ${p.blockerReason} ${logsText} ${Object.keys(p.subsystems || {}).join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -1348,6 +1472,7 @@
     function renderCard(p, stageIdx) {
       const prioKey = p.priority || 'media';
       const prioObj = PRIORITY_META[prioKey] || PRIORITY_META.media;
+      const isTraining = isTrainingItem(p);
       const subs = p.subsystems || {};
       const subKeys = Object.keys(subs);
       const latestLog = (p.logs && p.logs.length > 0) ? p.logs[0] : null;
@@ -1363,7 +1488,7 @@
       }
 
       return `
-        <article class="project-card prio-${prioKey} ${p.blocked ? 'is-blocked' : ''}"
+        <article class="project-card prio-${prioKey} ${p.blocked ? 'is-blocked' : ''} ${isTraining ? 'is-training' : ''}"
                  draggable="true"
                  title="Clic para editar o agregar bitácora"
                  ondragstart="handleDragStart(event, '${p.id}')"
@@ -1376,6 +1501,8 @@
               ${prioObj.label}
             </span>
           </div>
+
+          ${isTraining ? `<div class="training-badge">🎓 Entrenamiento</div>` : ''}
 
           <div class="card-title">${esc(p.title)}</div>
 
@@ -1481,16 +1608,36 @@
     }
 
     // --- Modal Limpio y Rápido ---
-    function openProjectModal(id = null) {
+    function updateModalTypeUI(type, isEdit) {
+      const isTr = type === 'entrenamiento';
+      const titleEl = document.getElementById('modal-form-title');
+      const clientLbl = document.getElementById('lbl-client');
+      const titleLbl = document.getElementById('lbl-title');
+      const clientInp = document.getElementById('f-client');
+      const titleInp = document.getElementById('f-title');
+
+      if (titleEl) {
+        titleEl.textContent = isEdit
+          ? (isTr ? '🎓 Editar Entrenamiento' : '✏️ Editar Proyecto')
+          : (isTr ? '🎓 Nuevo Entrenamiento' : '✨ Nuevo Proyecto');
+      }
+      if (clientLbl) clientLbl.textContent = isTr ? 'Cliente / Marca / Área *' : 'Cliente *';
+      if (titleLbl) titleLbl.textContent = isTr ? 'Entrenamiento / Tema *' : 'Proyecto *';
+      if (clientInp) clientInp.placeholder = isTr ? 'Ej. Marca / Equipo Interno' : 'Ej. Empresa Cliente';
+      if (titleInp) titleInp.placeholder = isTr ? 'Ej. Capacitación CCTV IP' : 'Ej. Control de Acceso';
+    }
+
+    function openProjectModal(id = null, defaultType = 'proyecto') {
       const isEdit = !!id;
       const p = isEdit
         ? state.projects.find(x => x.id === id)
         : {
             id: 'p_' + Date.now().toString(36),
+            type: defaultType,
             title: '',
             client: '',
             stage: 'carpeta',
-            installType: 'definir',
+            installType: defaultType === 'entrenamiento' ? 'no' : 'definir',
             subsystems: {},
             dueDate: '',
             priority: 'media',
@@ -1503,11 +1650,12 @@
       state.tempLogs = JSON.parse(JSON.stringify(p.logs || []));
       const subs = p.subsystems || {};
       const curPrio = p.priority || 'media';
+      const curType = p.type === 'entrenamiento' ? 'entrenamiento' : 'proyecto';
 
       const dialog = document.getElementById('modal-dialog');
       dialog.innerHTML = `
         <div class="modal-header">
-          <h2>${isEdit ? '✏️ Editar Proyecto' : '✨ Nuevo Proyecto'}</h2>
+          <h2 id="modal-form-title"></h2>
           <button class="btn btn-outline" onclick="closeModal()">✕ Cerrar</button>
         </div>
 
@@ -1515,13 +1663,27 @@
           <div class="modal-body">
             <!-- Columna Izquierda: Lo esencial -->
             <div>
+              <div class="form-group">
+                <label>Tipo de tarjeta</label>
+                <div class="type-selector">
+                  <label class="type-option">
+                    <input type="radio" name="f-type" value="proyecto" ${curType === 'proyecto' ? 'checked' : ''} onchange="updateModalTypeUI(this.value, ${isEdit})">
+                    📁 Proyecto
+                  </label>
+                  <label class="type-option">
+                    <input type="radio" name="f-type" value="entrenamiento" ${curType === 'entrenamiento' ? 'checked' : ''} onchange="updateModalTypeUI(this.value, ${isEdit})">
+                    🎓 Entrenamiento
+                  </label>
+                </div>
+              </div>
+
               <div class="form-row">
                 <div class="form-group">
-                  <label for="f-client">Cliente *</label>
+                  <label id="lbl-client" for="f-client">Cliente *</label>
                   <input id="f-client" type="text" required value="${esc(p.client)}" placeholder="Ej. Empresa Cliente">
                 </div>
                 <div class="form-group">
-                  <label for="f-title">Proyecto *</label>
+                  <label id="lbl-title" for="f-title">Proyecto *</label>
                   <input id="f-title" type="text" required value="${esc(p.title)}" placeholder="Ej. Control de Acceso">
                 </div>
               </div>
@@ -1609,7 +1771,7 @@
             <div class="modal-footer-left">
               ${isEdit ? `
                 <button type="button" class="btn btn-danger" onclick="deleteProject('${p.id}')">🗑️ Eliminar</button>
-                <button type="button" class="btn btn-outline" title="Clonar proyecto en Carpeta/Docs" onclick="duplicateProject('${p.id}')">📋 Duplicar</button>
+                <button type="button" class="btn btn-outline" title="Clonar tarjeta en Carpeta/Docs" onclick="duplicateProject('${p.id}')">📋 Duplicar</button>
               ` : ''}
             </div>
             <div style="display:flex; gap:8px;">
@@ -1620,6 +1782,7 @@
         </form>
       `;
 
+      updateModalTypeUI(curType, isEdit);
       renderModalLogs();
       document.getElementById('modal-backdrop').classList.add('open');
     }
@@ -1630,6 +1793,7 @@
 
       const copy = {
         id: 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        type: p.type || 'proyecto',
         title: `${p.title} (Copia)`,
         client: p.client,
         stage: 'carpeta',
@@ -1647,7 +1811,7 @@
       renderAll();
       syncPush();
       openProjectModal(copy.id);
-      showToast('📋 Proyecto duplicado en Carpeta/Docs');
+      showToast(isTrainingItem(copy) ? '📋 Entrenamiento duplicado en Carpeta/Docs' : '📋 Proyecto duplicado en Carpeta/Docs');
     }
 
     function toggleBlocker(isOn) {
@@ -1689,6 +1853,8 @@
       const blocked = document.getElementById('f-blocked').checked;
       const existing = editId ? state.projects.find(x => x.id === editId) : null;
       const prioRadio = document.querySelector('input[name="f-prio"]:checked');
+      const typeRadio = document.querySelector('input[name="f-type"]:checked');
+      const itemType = typeRadio ? typeRadio.value : 'proyecto';
 
       const pendingLog = document.getElementById('new-log-input').value.trim();
       if (pendingLog) {
@@ -1705,6 +1871,7 @@
 
       const obj = {
         id: editId || ('p_' + Date.now().toString(36)),
+        type: itemType,
         title: document.getElementById('f-title').value.trim(),
         client: document.getElementById('f-client').value.trim(),
         priority: prioRadio ? prioRadio.value : 'media',
@@ -1718,12 +1885,13 @@
         updatedAt: new Date().toISOString()
       };
 
+      const isTr = itemType === 'entrenamiento';
       if (existing) {
         Object.assign(existing, obj);
-        showToast('✅ Proyecto actualizado');
+        showToast(isTr ? '✅ Entrenamiento actualizado' : '✅ Proyecto actualizado');
       } else {
         state.projects.unshift(obj);
-        showToast('🎉 Proyecto agregado');
+        showToast(isTr ? '🎓 Entrenamiento agregado' : '🎉 Proyecto agregado');
       }
 
       closeModal();
@@ -1732,10 +1900,12 @@
     }
 
     function deleteProject(id) {
-      if (!confirm('¿Eliminar este proyecto?')) return;
+      const target = state.projects.find(p => p.id === id);
+      const label = isTrainingItem(target) ? 'este entrenamiento' : 'este proyecto';
+      if (!confirm(`¿Eliminar ${label}?`)) return;
       state.projects = state.projects.filter(p => p.id !== id);
       closeModal();
-      showToast('Proyecto eliminado');
+      showToast(isTrainingItem(target) ? 'Entrenamiento eliminado' : 'Proyecto eliminado');
       renderAll();
       syncPush();
     }
@@ -1790,7 +1960,7 @@
           <button class="btn btn-outline" onclick="closeModal()">✕ Cerrar</button>
         </div>
         <div class="modal-body single-col">
-          <div class="backup-section-title">Respaldo de tus proyectos</div>
+          <div class="backup-section-title">Respaldo de tus proyectos y entrenamientos</div>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button class="btn btn-primary" onclick="downloadJSON()">⬇️ Descargar Respaldo (.json)</button>
             <label class="btn btn-outline" style="margin:0; cursor:pointer;">
@@ -1809,7 +1979,7 @@
     }
 
     function loadDemoData() {
-      if (state.projects.length > 0 && !confirm('¿Reemplazar los proyectos actuales por nuevos casos de prueba?')) {
+      if (state.projects.length > 0 && !confirm('¿Reemplazar los elementos actuales por nuevos casos de prueba?')) {
         return;
       }
       state.projects = generateDemoProjects();
@@ -1824,7 +1994,7 @@
         closeModal();
         return;
       }
-      if (!confirm('¿Eliminar TODOS los proyectos del tablero? Esta acción no se puede deshacer sin respaldo.')) {
+      if (!confirm('¿Eliminar TODOS los proyectos y entrenamientos del tablero? Esta acción no se puede deshacer sin respaldo.')) {
         return;
       }
       state.projects = [];
@@ -1857,7 +2027,7 @@
           renderAll();
           syncPush();
           closeModal();
-          showToast('✅ Proyectos restaurados');
+          showToast('✅ Datos restaurados');
         } catch {
           showToast('❌ Archivo JSON no válido');
         }
@@ -1866,11 +2036,12 @@
     }
 
     function exportCSV() {
-      const headers = ['Etapa', 'Prioridad', 'Fecha Limite', 'Cliente', 'Proyecto', 'Subsistemas', 'Instalacion', 'Detenido', 'Motivo', 'Ultima Bitacora'];
+      const headers = ['Etapa', 'Prioridad', 'Fecha Limite', 'Cliente', 'Proyecto', 'Subsistemas', 'Instalacion', 'Detenido', 'Motivo', 'Ultima Bitacora', 'Tipo'];
       const rows = state.projects.map(p => {
         const st = STAGES.find(s => s.id === p.stage);
         const subsStr = Object.entries(p.subsystems || {}).map(([k, v]) => `${k}: ${v}`).join(' | ');
         const lastLog = (p.logs && p.logs[0]) ? `${p.logs[0].date}: ${p.logs[0].text}` : '';
+        const itemTypeLabel = isTrainingItem(p) ? 'Entrenamiento' : 'Proyecto';
 
         return [
           st ? `${st.step}. ${st.title}` : p.stage,
@@ -1882,7 +2053,8 @@
           INSTALL_LABELS[p.installType] || '',
           p.blocked ? 'SI' : 'NO',
           p.blocked ? p.blockerReason : '',
-          lastLog
+          lastLog,
+          itemTypeLabel
         ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',');
       });
 

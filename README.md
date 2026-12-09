@@ -1,42 +1,29 @@
-# Pipeline Preventa — Tablero Kanban (`v1.2`)
-
-Herramienta web autocontenida para gestionar el flujo completo de proyectos de preventa e ingeniería (desde recepción de documentos hasta el envío de la oferta al cliente), con seguimiento por subsistemas técnicos, prioridades, bloqueos y bitácora cronológica.
+# Pipeline Preventa — Kanban (`v1.3`)
 
 ## Descripción
-
-Permite visualizar todos los proyectos en un tablero Kanban de 8 etapas, controlar fechas límite, filtrar rápidamente por prioridad, vencimiento, bloqueos o tecnología (`Audio`, `BMS`, `CCTV`, `Acceso`, `Incendios`, `Redes`), copiar resúmenes ejecutivos de estado en un clic, duplicar proyectos, exportar reportes a Excel/CSV y respaldar datos localmente o mediante Firebase Realtime Database.
+Herramienta web autocontenida para escritorio enfocada en el seguimiento visual de proyectos de preventa y entrenamientos técnicos a lo largo de 8 etapas en formato Kanban. Permite gestionar prioridades, fechas límite, subsistemas tecnológicos (`Audio`, `BMS`, `CCTV`, `Acceso`, `Incendios`, `Redes`), bloqueos con proveedores y bitácora cronológica, con persistencia local y sincronización opcional con Firebase Realtime Database.
 
 ## Requisitos e Instalación
-
-- **Dependencias:** Ninguna. Aplicación 100% autocontenida en HTML/CSS/JavaScript puro.
-- **Compatibilidad:** Cualquier navegador moderno en escritorio (Chrome, Edge, Firefox, Brave).
-- **Instalación:**
-  1. Descarga el archivo `index.html`.
-  2. Ábrelo directamente haciendo doble clic (o alójalo en GitHub Pages).
+- **Requisitos:** Navegador web moderno en escritorio (Chrome, Edge, Firefox o Safari). No requiere Python, servidores ni librerías externas.
+- **Instalación:** Descarga el archivo `index.html` o clona el repositorio y ábrelo directamente haciendo doble clic.
 
 ## Cómo usar
-
-1. **Primer uso:** Al abrir la herramienta por primera vez sin datos guardados, se generan automáticamente **5 casos de prueba ficticios** con fechas relativas al día actual para demostrar todas las funciones del tablero.
-2. **Mover proyectos:** Arrastra y suelta tarjetas entre columnas o usa las flechas rápidas (`←` / `→`) en la parte inferior de cada tarjeta.
-3. **Editar, duplicar y agregar bitácora:** Haz clic sobre cualquier tarjeta para modificar datos, marcar bloqueos, actualizar estados de subsistemas (`BOM`, `Cotizando`, `REQ`, `Listo`), registrar notas diarias o usar **📋 Duplicar** para clonar el proyecto hacia `1. Carpeta/Docs`.
-4. **Prioridad rápida:** Haz clic sobre la etiqueta de prioridad en la tarjeta (`🔥 Alta`, `🟡 Media`, `⚪ Baja`) para rotarla sin abrir el modal.
-5. **Resumen rápido (`📤 Resumen`):** Copia al portapapeles un resumen ordenado de los proyectos activos (prioridad, etapa, vencimiento, bloqueos y última nota) listo para pegar en Teams, WhatsApp o correo.
-6. **Ocultar columna Enviadas (`👁️ Ocultar Enviadas`):** Alterna la visibilidad de la columna `8. Enviada` para enfocar el tablero solo en proyectos en curso.
-7. **Respaldo y datos de prueba (`💾 Respaldo`):**
-   - Descarga o restaura copias en formato `.json`.
-   - Usa **🧪 Cargar casos de prueba** para regenerar los ejemplos en cualquier momento o **🗑️ Vaciar tablero** para iniciar desde cero.
-8. **Reporte Excel (`📊 Excel`):** Descarga un archivo `.csv` compatible con Microsoft Excel (codificación UTF-8 con BOM).
-9. **Sincronización en la nube (`☁️ Local`):** Opcionalmente, ingresa la URL de tu **Firebase Realtime Database** para sincronizar entre dispositivos.
+1. **Crear elementos:**
+   - Haz clic en **`+ Nuevo Proyecto`** para registrar una oportunidad o proyecto regular.
+   - Haz clic en **`🎓 + Entrenamiento`** para agregar entrenamientos (se muestran en color violeta y con etiqueta distintiva en el tablero).
+2. **Mover tarjetas:** Arrastra y suelta tarjetas entre las 8 columnas o usa las flechas `←` / `→` en la parte inferior de cada tarjeta.
+3. **Editar y bitácora:** Haz clic en cualquier tarjeta para editar su tipo (`Proyecto` / `Entrenamiento`), subsistemas, estado de bloqueo o agregar notas rápidas en la bitácora.
+4. **Filtrar y buscar:** Usa el buscador, los filtros rápidos (`🔥 Alta Prioridad`, `⏰ Vencen ≤3d`, `⛔ Detenidos`, `🎓 Entrenamientos`), los filtros por tecnología o el botón `👁️ Ocultar Enviadas`.
+5. **Respaldar y reportar:**
+   - **`📤 Resumen`:** Copia al portapapeles un resumen ejecutivo listo para enviar por correo o chat.
+   - **`📊 Excel`:** Exporta un archivo `.csv` compatible con Excel.
+   - **`💾 Respaldo`:** Exporta/importa un archivo `.json` o carga casos de prueba.
+   - **`☁️ Local / 🟢 Nube`:** Configura una URL de Firebase Realtime Database para sincronizar entre dispositivos.
 
 ## Historial de Versiones (Changelog)
-
-- **`v1.2`** *(2026-12-08)*
-  - Se agregó el botón **📋 Duplicar** en el modal de edición para clonar proyectos hacia `1. Carpeta/Docs`.
-  - Se agregó el botón **📤 Resumen** en la barra superior para copiar un resumen ejecutivo de proyectos activos al portapapeles.
-  - Se agregó el botón **👁️ Ocultar Enviadas** en la barra de herramientas para ocultar/mostrar la columna `8. Enviada` con ajuste automático de columnas.
-- **`v1.1`** *(2026-12-08)*
-  - Se eliminaron los proyectos reales precargados y se reemplazaron por un generador dinámico de casos de prueba ficticios (`generateDemoProjects()`) con fechas relativas al día actual.
-  - Se agregó el indicador de versión (`v1.1`) en la barra superior y título de la aplicación.
-  - Se añadieron las opciones **🧪 Cargar casos de prueba** y **🗑️ Vaciar tablero** dentro del modal de Respaldo.
-- **`v1.0`**
-  - Versión inicial del tablero Kanban de 8 etapas con arrastrar/soltar, KPIs, filtros por estado y tecnología, bitácora por proyecto, exportación CSV, respaldo JSON y sincronización opcional con Firebase.
+- **`v1.3` (2026-12-09):**
+  - Se agregó el botón **`🎓 + Entrenamiento`** en la barra superior y selector de tipo (`Proyecto` / `Entrenamiento`) dentro del modal.
+  - Se añadió diferenciación visual en color violeta y etiqueta `🎓 Entrenamiento` para tarjetas de entrenamiento.
+  - Se incorporó el indicador `🎓 Entren.` en la barra de KPIs, filtro rápido `🎓 Entrenamientos`, identificación en el resumen ejecutivo y columna `Tipo` en la exportación CSV.
+- **`v1.2`:**
+  - Tablero Kanban de 8 etapas con prioridades, subsistemas por tecnología, bloqueos, bitácora cronológica, resumen ejecutivo, exportación CSV/JSON, casos de prueba y sincronización opcional con Firebase.
